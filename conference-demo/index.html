@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conference Approvals | Portfolio Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f7;color:#142b3b;font:16px/1.5 system-ui,sans-serif}header{background:#142d42;color:white;padding:24px max(calc((100% - 1060px)/2),20px) 35px}header a{color:#bbddd9}h1{font-size:clamp(2rem,5vw,3.3rem);line-height:1.12;margin:24px 0 8px}header p{margin:0;color:#d6e7ec}main{max-width:1100px;margin:auto;padding:20px}nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}button,select,input,textarea{font:inherit}button{cursor:pointer;border:1px solid #afc6cb;background:white;color:#14374a;border-radius:8px;padding:9px 13px;font-weight:650}button:hover{background:#e2f3f0}button[aria-pressed=true],button.primary{background:#00665e;color:white;border-color:#00665e}section,.card{background:white;border:1px solid #d6e0e7;border-radius:14px;padding:20px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}.grid .card{margin:0}.count{font-size:2rem;font-weight:750;display:block}h2,h3{margin:0 0 8px}p{margin:0 0 12px}label{display:block;font-weight:650;margin:8px 0}input,select,textarea{width:100%;display:block;padding:8px;border:1px solid #859daa;border-radius:6px;background:white;margin-top:4px}textarea{min-height:75px}form button{margin-top:8px}.line{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pill{display:inline-block;background:#e2edf3;padding:3px 9px;border-radius:20px;font-weight:650}.approved{background:#d9f2e2}.pending{background:#fff0cc}.declined{background:#fbe3e6}.muted{color:#486172}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:10px;border-bottom:1px solid #deeaef;white-space:nowrap}pre{white-space:pre-wrap;font:inherit;margin:6px 0}#notice{min-height:26px;color:#00665e;font-weight:650}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}details{margin:10px 0}footer{margin-top:16px}.sample{font-size:.9rem}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #007e93;outline-offset:2px}
+</style>
+<header><a href="../index.html#work">Mina Nazari · Portfolio</a><h1>Conference Approvals</h1><p>Capstone concept · Fictional records · Simulated email</p></header>
+<main><nav id="tabs" aria-label="Demo views"></nav><div id="notice" role="status"></div><div id="view"></div><footer><button id="reset">Reset sample data</button></footer></main>
+<script>
+const storeKey='conference-approvals-portfolio-v1';
+const statuses=['Awaiting assignment','Pending approval','Approved','Declined'];
+const views=['Request intake','Coordinator','Approver','Executive report','Email log'];
+const key=id=>document.getElementById(id);
+const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const seed=()=>({next:104,people:[{id:'sample',name:'Jamie Chen',email:'jamie@example.test',role:'Team manager'}],mail:[],requests:[
+{id:101,conference:'Regional Digital Health Forum',name:'Alex Patel',email:'alex@example.test',type:'Attend',date:'2027-03-12',cost:350,status:statuses[0],purpose:'Learn how other teams manage digital workflow changes.'},
+{id:102,conference:'Health Operations Summit',name:'Morgan Lee',email:'morgan@example.test',type:'Present',date:'2027-03-20',cost:180,status:statuses[1],approver:'sample',purpose:'Share a workflow improvement case study.'},
+{id:103,conference:'Quality Improvement Exchange',name:'Sam Rivera',email:'sam@example.test',type:'Attend',date:'2027-02-22',cost:125,status:statuses[2],approver:'sample',purpose:'Attend the measurement workshop.'}]});
+let state=seed(), tab=views[1], filter='', acting='';
+try{const saved=localStorage.getItem(storeKey);if(saved)state=JSON.parse(saved)}catch{}
+function update(message){try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{}render();key('notice').textContent=message}
+function changeTab(name){tab=name;key('notice').textContent='';render()}
+const person=id=>state.people.find(p=>p.id===id);
+const request=id=>state.requests.find(r=>r.id===Number(id));
+const money=n=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(n);
+const badge=s=>'<span class="pill '+({[statuses[1]]:'pending',Approved:'approved',Declined:'declined'}[s]||'')+'">'+s+'</span>';
+const personOptions=selected=>state.people.map(p=>'<option value="'+escapeHtml(p.id)+'" '+(p.id===selected?'selected':'')+'>'+escapeHtml(p.name)+' · '+escapeHtml(p.role)+'</option>').join('');
+const rows=()=>state.requests.filter(r=>!filter||r.status===filter);
+function email(to,subject,body){state.mail.unshift({to,subject,body,at:new Date().toLocaleString()})}
+function requestCard(r){return '<h3>'+escapeHtml(r.conference)+'</h3><p class="muted">CR-'+r.id+' · '+escapeHtml(r.name)+' · '+escapeHtml(r.type)+' · '+money(r.cost)+'</p><p>'+badge(r.status)+'</p><p>'+escapeHtml(r.purpose)+'</p>'}
+function render(){
+ key('tabs').innerHTML=views.map(v=>'<button type="button" aria-pressed="'+(v===tab)+'" data-tab="'+v+'">'+v+'</button>').join('');
+ const view=key('view');
+ if(tab===views[0]) view.innerHTML='<section><h2>Submit a conference request</h2><p>New requests wait for a coordinator to assign an approver.</p><form id="intake"><div class="grid"><label>Your name<input name="name" required maxlength="100"></label><label>Your email<input name="email" type="email" required placeholder="alex@example.test"></label></div><label>Conference name<input name="conference" required maxlength="160"></label><div class="grid"><label>Request type<select name="type"><option>Attend</option><option>Present</option><option>Funding</option></select></label><label>Conference date<input name="date" type="date" required></label><label>Estimated cost (CAD)<input name="cost" type="number" required min="0" step="0.01"></label></div><label>Purpose<textarea name="purpose" required maxlength="1000"></textarea></label><button class="primary">Submit request</button></form></section>';
+ if(tab===views[1]) view.innerHTML='<div class="two"><section><h2>Approval queue</h2><p>Assign a reviewer when the team decides who should approve.</p>'+state.requests.filter(r=>statuses.indexOf(r.status)<2).map(r=>'<article class="card">'+requestCard(r)+'<form class="assign" data-id="'+r.id+'"><label>Approver<select name="approver" required><option value="">Choose an approver</option>'+personOptions(r.approver)+'</select></label><button class="primary">'+(r.approver?'Update assignment':'Assign and notify')+'</button>'+(r.approver?' <button type="button" data-remind="'+r.id+'">Send reminder</button>':'')+'</form></article>').join('')+'</section><section><h2>Approver directory</h2><form id="add"><label>Full name<input name="name" required maxlength="100"></label><label>Work email (use a fictional address)<input type="email" name="email" required placeholder="reviewer@example.test"></label><label>Role or team<input name="role" required maxlength="100"></label><button class="primary">Add approver</button></form>'+state.people.map(p=>'<p><strong>'+escapeHtml(p.name)+'</strong><br><span class="muted">'+escapeHtml(p.role)+' · '+escapeHtml(p.email)+'</span></p>').join('')+'</section></div>';
+ if(tab===views[2]){
+   const active=acting||state.people[0]?.id;
+   const assigned=state.requests.filter(r=>r.status===statuses[1]&&r.approver===active);
+   view.innerHTML='<section><h2>Approver inbox</h2><label>Demonstrate as<select id="acting">'+personOptions(active)+'</select></label>'+ (assigned.map(r=>'<article class="card">'+requestCard(r)+'<form class="decision" data-id="'+r.id+'"><label>Decision note (optional)<textarea name="note" maxlength="500"></textarea></label><div class="line"><button class="primary" name="decision" value="Approved">Approve</button><button name="decision" value="Declined">Decline</button></div></form></article>').join('')||'<p>No requests are awaiting this approver.</p>')+'</section>';
+ }
+ if(tab===views[3]) view.innerHTML='<section><h2>Executive report</h2><p>Read-only demonstration view</p><div class="grid">'+statuses.map(s=>'<div class="card"><span class="count">'+state.requests.filter(r=>r.status===s).length+'</span>'+badge(s)+'</div>').join('')+'</div><label>Filter by status<select id="filter"><option value="">All statuses</option>'+statuses.map(s=>'<option '+(s===filter?'selected':'')+'>'+s+'</option>').join('')+'</select></label><div class="scroll"><table><thead><tr><th scope="col">Request</th><th scope="col">Conference</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Approver</th><th scope="col">Estimated cost</th></tr></thead><tbody>'+rows().map(r=>'<tr><td>CR-'+r.id+'</td><td>'+escapeHtml(r.conference)+'</td><td>'+escapeHtml(r.date)+'</td><td>'+badge(r.status)+'</td><td>'+escapeHtml(person(r.approver)?.name||'Unassigned')+'</td><td>'+money(r.cost)+'</td></tr>').join('')+'</tbody></table></div><p>'+rows().length+' requests · '+money(rows().reduce((sum,r)=>sum+r.cost,0))+' estimated cost</p><button id="export">Download report CSV</button></section>';
+ if(tab===views[4]) view.innerHTML='<section><h2>Email log</h2><p>Messages are simulated and stay in this demo.</p>'+(state.mail.map(m=>'<details class="card"><summary>'+escapeHtml(m.subject)+'</summary><p class="muted">To '+escapeHtml(m.to)+' · '+escapeHtml(m.at)+'</p><pre>'+escapeHtml(m.body)+'</pre></details>').join('')||'<p>No simulated emails yet. Submit a request or assign a reviewer to see one here.</p>')+'</section>';
+}
+document.addEventListener('submit',event=>{
+ event.preventDefault();
+ const form=event.target, values=Object.fromEntries(new FormData(form));
+ for(const k in values)if(typeof values[k]==='string')values[k]=values[k].trim();
+ if(form.id==='intake'){
+   if(!values.name||!values.conference||!values.purpose){key('notice').textContent='Enter a name, conference and purpose.';return}
+   const r={...values,id:state.next++,cost:Number(values.cost),status:statuses[0]};state.requests.unshift(r);
+   email(r.email,'CR-'+r.id+' received','Your request for '+r.conference+' is awaiting assignment.');update('CR-'+r.id+' submitted. Find it in the coordinator queue.');
+ }else if(form.id==='add'){
+   if(!values.name||!values.role){key('notice').textContent='Enter a name and role.';return}
+   if(state.people.some(p=>p.email.toLowerCase()===values.email.toLowerCase())){key('notice').textContent='An approver already uses this email.';return}
+   state.people.push({...values,id:crypto.randomUUID?.()||String(Date.now())});update('Approver added. You can now assign them.');
+ }else if(form.classList.contains('assign')){
+   const r=request(form.dataset.id), p=person(values.approver);
+   if(!r||!p||statuses.indexOf(r.status)>1)return;
+   if(r.approver===p.id){key('notice').textContent='This approver is already assigned.';return}
+   r.approver=p.id;r.status=statuses[1];acting=p.id;
+   email(p.email,'Approval requested · CR-'+r.id,'Please review '+r.name+'’s request for '+r.conference+'.');update('Assigned to '+p.name+'. See the simulated email in Email log.');
+ }else if(form.classList.contains('decision')){
+   const r=request(form.dataset.id), decision=event.submitter?.value;
+   if(!r||r.status!==statuses[1]||r.approver!==(acting||state.people[0]?.id)||!statuses.slice(2).includes(decision))return;
+   r.status=decision;r.note=values.note;
+   email(r.email,'CR-'+r.id+' '+decision.toLowerCase(),'Your request for '+r.conference+' was '+decision.toLowerCase()+'.'+(r.note?'\n\n'+r.note:''));update('Decision recorded. The report and email log have updated.');
+ }
+});
+document.addEventListener('change',event=>{
+ if(event.target.id==='acting'){acting=event.target.value;render();key('acting').focus()}
+ if(event.target.id==='filter'){filter=event.target.value;render();key('filter').focus()}
+});
+document.addEventListener('click',event=>{
+ const button=event.target.closest('button');if(!button)return;
+ if(button.dataset.tab){changeTab(button.dataset.tab);key('tabs').querySelector('[aria-pressed=true]').focus()}
+ if(button.id==='reset'&&confirm('Restore fictional sample data and clear the demo email log?')){state=seed();filter='';acting='';tab=views[1];update('Sample data restored.')}
+ if(button.dataset.remind){const r=request(button.dataset.remind),p=person(r?.approver);if(p&&r.status===statuses[1]){email(p.email,'Reminder · CR-'+r.id,'The request for '+r.conference+' is still awaiting your decision.');update('Simulated reminder added to the email log.')}}
+ if(button.id==='export'){
+   const cell=value=>{let s=String(value??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+   const csv=[['Request','Conference','Conference date','Status','Approver','Estimated cost (CAD)'],...rows().map(r=>['CR-'+r.id,r.conference,r.date,r.status,person(r.approver)?.name||'Unassigned',r.cost])].map(row=>row.map(cell).join(',')).join('\r\n');
+   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='conference-approval-report.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+});
+render();
+</script></html>
